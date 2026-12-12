@@ -1,0 +1,981 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Size Congruity Effect Task</title>
+
+<!-- SheetJS for Excel export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        background: #EEEEEE;
+        color: black;
+        font-family: Arial, sans-serif;
+        text-align: center;
+        min-height: 100vh;
+    }
+
+    .screen {
+        display: none;
+        min-height: 100vh;
+        padding: 25px 15px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .screen.active {
+        display: flex;
+    }
+
+    h1 {
+        font-size: 30px;
+        margin-bottom: 25px;
+    }
+
+    p {
+        font-size: 22px;
+        line-height: 1.6;
+        max-width: 850px;
+    }
+
+    .instructions {
+        font-size: 30px;
+        line-height: 1.6;
+        max-width: 900px;
+    }
+
+    input {
+        font-family: Arial, sans-serif;
+        font-size: 24px;
+        padding: 12px;
+        width: 150px;
+        text-align: center;
+        margin: 15px;
+        border: 1px solid #777;
+        border-radius: 5px;
+    }
+
+    button {
+        font-family: Arial, sans-serif;
+        font-size: 22px;
+        padding: 14px 28px;
+        margin: 15px;
+        cursor: pointer;
+        border: 1px solid #555;
+        border-radius: 6px;
+        background: #fff;
+        color: #111;
+    }
+
+    button:hover {
+        background: #dddddd;
+    }
+
+    button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .fixation {
+        font-size: 60px;
+        font-weight: normal;
+    }
+
+    .stimulus-area {
+        width: 100%;
+        max-width: 1000px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        margin: 20px auto;
+    }
+
+    .stimulus-box {
+        width: min(42vw, 400px);
+        height: min(42vw, 400px);
+        min-width: 130px;
+        min-height: 130px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #EEEEEE;
+        border: 2px solid transparent;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+    }
+
+    .stimulus-box:active {
+        background: #e5e5e5;
+    }
+
+    .number-small {
+        font-family: Arial, sans-serif;
+        font-size: 100px;
+        font-weight: normal;
+        line-height: 1;
+    }
+
+    .number-big {
+        font-family: Arial, sans-serif;
+        font-size: 120px;
+        font-weight: normal;
+        line-height: 1;
+    }
+
+    .feedback {
+        font-size: 100px;
+        margin: 20px;
+    }
+
+    .feedback-message {
+        font-size: 30px;
+    }
+
+    .progress {
+        font-size: 18px;
+        margin-top: 15px;
+        color: #444;
+    }
+
+    .summary {
+        font-size: 22px;
+        line-height: 1.8;
+        max-width: 800px;
+        text-align: left;
+        margin: 15px auto;
+    }
+
+    .error {
+        color: #b00020;
+        font-size: 18px;
+        min-height: 25px;
+    }
+
+    @media (max-width: 600px) {
+        .stimulus-area {
+            gap: 5px;
+        }
+
+        .stimulus-box {
+            width: 44vw;
+            height: 44vw;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .number-small {
+            font-size: clamp(55px, 15vw, 100px);
+        }
+
+        .number-big {
+            font-size: clamp(65px, 18vw, 120px);
+        }
+
+        .instructions {
+            font-size: 23px;
+        }
+
+        p {
+            font-size: 19px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<!-- PARTICIPANT NUMBER SCREEN -->
+<div id="participantScreen" class="screen active">
+    <h1>Size Congruity Effect Task</h1>
+    <p>Please enter your 3-digit participant number.</p>
+
+    <input
+        type="text"
+        id="participantNumber"
+        maxlength="3"
+        inputmode="numeric"
+        placeholder="000"
+        autocomplete="off"
+    >
+
+    <div id="participantError" class="error"></div>
+
+    <button onclick="showInstructions()">Continue</button>
+</div>
+
+
+<!-- INSTRUCTIONS SCREEN -->
+<div id="instructionScreen" class="screen">
+    <h1>Instructions</h1>
+
+    <div class="instructions">
+        <p>You will see two numbers, one on the left and one on the right.</p>
+
+        <p>One number will be physically larger than the other.</p>
+
+        <p><strong>Click or tap the physically larger number.</strong></p>
+
+        <p>Try to respond as quickly and accurately as possible.</p>
+
+        <p>You will first complete a short practice block.</p>
+    </div>
+
+    <button onclick="startTraining()">Click or tap here to start</button>
+</div>
+
+
+<!-- FIXATION SCREEN -->
+<div id="fixationScreen" class="screen">
+    <div class="fixation">+</div>
+</div>
+
+
+<!-- STIMULUS SCREEN -->
+<div id="stimulusScreen" class="screen">
+    <div class="stimulus-area">
+
+        <div id="leftBox" class="stimulus-box"
+             onclick="recordResponse('left')">
+            <span id="leftNumber" class="number-small"></span>
+        </div>
+
+        <div id="rightBox" class="stimulus-box"
+             onclick="recordResponse('right')">
+            <span id="rightNumber" class="number-big"></span>
+        </div>
+
+    </div>
+
+    <div id="trialProgress" class="progress"></div>
+</div>
+
+
+<!-- FEEDBACK SCREEN -->
+<div id="feedbackScreen" class="screen">
+    <div id="feedbackSymbol" class="feedback"></div>
+    <div id="feedbackMessage" class="feedback-message"></div>
+</div>
+
+
+<!-- TRAINING SUMMARY -->
+<div id="trainingSummaryScreen" class="screen">
+    <h1>Practice Results</h1>
+    <div id="trainingSummary" class="summary"></div>
+    <p>Click or tap below to continue to the real task.</p>
+    <button onclick="startRealBlock()">Continue to real block</button>
+</div>
+
+
+<!-- REAL BLOCK INTRODUCTION -->
+<div id="realIntroScreen" class="screen">
+    <h1>Real Task</h1>
+
+    <div class="instructions">
+        <p>The practice session is now complete.</p>
+        <p>The same task will continue, but this time you will not receive feedback after each response.</p>
+        <p>Remember:</p>
+        <p><strong>Click or tap the physically larger number.</strong></p>
+        <p>Try to respond as quickly and accurately as possible.</p>
+    </div>
+
+    <button onclick="beginRealTrials()">Click or tap here to start</button>
+</div>
+
+
+<!-- FINAL RESULTS -->
+<div id="finalScreen" class="screen">
+    <h1>Experiment Completed</h1>
+
+    <p>Thank you for completing the experiment.</p>
+
+    <div id="finalSummary" class="summary"></div>
+
+    <button id="exportButton" onclick="exportExcel()">
+        Download Results (Excel)
+    </button>
+
+    <div id="exportMessage" class="progress"></div>
+</div>
+
+
+<script>
+
+// =====================================================
+// EXPERIMENT SETTINGS
+// =====================================================
+
+const PRACTICE_TRIALS = 10;
+const REAL_TRIALS = 40;
+
+const STIMULUS_DURATION = 3000;
+const FIXATION_DURATION = 500;
+const CORRECT_FEEDBACK_DURATION = 500;
+const WRONG_FEEDBACK_DURATION = 3000;
+const TIMEOUT_FEEDBACK_DURATION = 1000;
+const INTERTRIAL_INTERVAL = 500;
+
+const SMALL_FONT = 100;
+const BIG_FONT = 120;
+
+
+// =====================================================
+// EXPERIMENT VARIABLES
+// =====================================================
+
+let participant = "";
+let currentBlock = "";
+let trials = [];
+let currentTrialIndex = 0;
+let currentTrial = null;
+
+let trialStartTime = null;
+let responseTimer = null;
+let stimulusTimer = null;
+let nextTrialTimer = null;
+
+let responseRecorded = false;
+let experimentRunning = false;
+
+let allResults = [];
+let blockResults = [];
+
+
+// =====================================================
+// SCREEN MANAGEMENT
+// =====================================================
+
+function showScreen(screenId) {
+    document.querySelectorAll(".screen").forEach(screen => {
+        screen.classList.remove("active");
+    });
+
+    document.getElementById(screenId).classList.add("active");
+}
+
+
+function clearTimers() {
+    clearTimeout(responseTimer);
+    clearTimeout(stimulusTimer);
+    clearTimeout(nextTrialTimer);
+}
+
+
+// =====================================================
+// PARTICIPANT NUMBER
+// =====================================================
+
+function showInstructions() {
+    const value = document.getElementById("participantNumber").value.trim();
+
+    if (!/^\d{3}$/.test(value)) {
+        document.getElementById("participantError").textContent =
+            "Please enter exactly 3 digits.";
+        return;
+    }
+
+    participant = value;
+
+    document.getElementById("participantError").textContent = "";
+
+    showScreen("instructionScreen");
+}
+
+
+// =====================================================
+// RANDOMISATION
+// =====================================================
+
+function randomInteger(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+
+function shuffle(array) {
+    const result = [...array];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+}
+
+
+// =====================================================
+// CREATE A SINGLE TRIAL
+// =====================================================
+
+function createTrial(blockNumber, trialNumber) {
+
+    // Select two different numbers between 1 and 9.
+    const leftNumber = randomInteger(1, 9);
+
+    let rightNumber;
+
+    do {
+        rightNumber = randomInteger(1, 9);
+    } while (rightNumber === leftNumber);
+
+
+    // Randomly determine which side has the physically larger number.
+    // leftfont = 2 means left is small.
+    // leftfont = 3 means left is big.
+
+    const leftIsSmall = Math.random() < 0.5;
+
+    const leftfont = leftIsSmall ? 2 : 3;
+    const rightfont = leftIsSmall ? 3 : 2;
+
+    // Determine the correct response.
+    const correctSide = leftIsSmall ? "right" : "left";
+
+    // Source code response codes:
+    // 3 = left rectangle
+    // 5 = right rectangle
+
+    const correctResponse = leftIsSmall ? 5 : 3;
+
+
+    // Determine congruency using the original source logic.
+
+    let conditionName;
+    let conditionNumber;
+
+    if (leftNumber < rightNumber && leftfont === 2) {
+        conditionName = "congruent";
+        conditionNumber = 1;
+    }
+    else if (leftNumber < rightNumber && leftfont === 3) {
+        conditionName = "incongruent";
+        conditionNumber = 2;
+    }
+    else if (leftNumber > rightNumber && leftfont === 2) {
+        conditionName = "incongruent";
+        conditionNumber = 2;
+    }
+    else {
+        conditionName = "congruent";
+        conditionNumber = 1;
+    }
+
+    return {
+        participant: participant,
+        block: currentBlock,
+        blockNumber: blockNumber,
+        trialNumber: trialNumber,
+
+        leftNumber: leftNumber,
+        rightNumber: rightNumber,
+
+        leftfont: leftfont,
+        rightfont: rightfont,
+
+        leftFontSize: leftfont === 2 ? SMALL_FONT : BIG_FONT,
+        rightFontSize: rightfont === 2 ? SMALL_FONT : BIG_FONT,
+
+        conditionName: conditionName,
+        conditionNumber: conditionNumber,
+
+        correctSide: correctSide,
+        correctResponse: correctResponse
+    };
+}
+
+
+// =====================================================
+// START BLOCKS
+// =====================================================
+
+function startTraining() {
+    currentBlock = "training";
+    currentTrialIndex = 0;
+    blockResults = [];
+
+    trials = Array.from(
+        { length: PRACTICE_TRIALS },
+        (_, i) => createTrial(1, i + 1)
+    );
+
+    experimentRunning = true;
+    startNextTrial();
+}
+
+
+function startRealBlock() {
+    showScreen("realIntroScreen");
+}
+
+
+function beginRealTrials() {
+    currentBlock = "real";
+    currentTrialIndex = 0;
+    blockResults = [];
+
+    trials = Array.from(
+        { length: REAL_TRIALS },
+        (_, i) => createTrial(2, i + 1)
+    );
+
+    experimentRunning = true;
+    startNextTrial();
+}
+
+
+// =====================================================
+// TRIAL PRESENTATION
+// =====================================================
+
+function startNextTrial() {
+
+    clearTimers();
+
+    if (currentTrialIndex >= trials.length) {
+        finishBlock();
+        return;
+    }
+
+    responseRecorded = false;
+
+    currentTrial = trials[currentTrialIndex];
+
+    showScreen("fixationScreen");
+
+    nextTrialTimer = setTimeout(() => {
+        presentStimulus();
+    }, FIXATION_DURATION);
+}
+
+
+function presentStimulus() {
+
+    if (!experimentRunning) return;
+
+    document.getElementById("leftNumber").textContent =
+        currentTrial.leftNumber;
+
+    document.getElementById("rightNumber").textContent =
+        currentTrial.rightNumber;
+
+    document.getElementById("leftNumber").style.fontSize =
+        currentTrial.leftFontSize + "px";
+
+    document.getElementById("rightNumber").style.fontSize =
+        currentTrial.rightFontSize + "px";
+
+    document.getElementById("trialProgress").textContent =
+        currentBlock === "training"
+            ? `Practice trial ${currentTrialIndex + 1} of ${PRACTICE_TRIALS}`
+            : `Trial ${currentTrialIndex + 1} of ${REAL_TRIALS}`;
+
+    showScreen("stimulusScreen");
+
+    trialStartTime = performance.now();
+
+    // End stimulus after 3000 ms if no response.
+    responseTimer = setTimeout(() => {
+        handleTimeout();
+    }, STIMULUS_DURATION);
+}
+
+
+// =====================================================
+// RECORD RESPONSE
+// =====================================================
+
+function recordResponse(side) {
+
+    if (!experimentRunning || responseRecorded) return;
+
+    if (!document.getElementById("stimulusScreen").classList.contains("active")) {
+        return;
+    }
+
+    responseRecorded = true;
+
+    clearTimeout(responseTimer);
+
+    const reactionTime = Math.round(performance.now() - trialStartTime);
+
+    const correct = side === currentTrial.correctSide;
+
+    const status = correct ? "CORRECT" : "WRONG";
+
+    processResponse(side, reactionTime, status);
+}
+
+
+// =====================================================
+// TIMEOUT
+// =====================================================
+
+function handleTimeout() {
+
+    if (responseRecorded || !experimentRunning) return;
+
+    responseRecorded = true;
+
+    processResponse(null, null, "TIMEOUT");
+}
+
+
+// =====================================================
+// PROCESS RESPONSE AND SAVE DATA
+// =====================================================
+
+function processResponse(responseSide, reactionTime, status) {
+
+    clearTimeout(responseTimer);
+
+    const correct = status === "CORRECT";
+
+    const result = {
+        participant: participant,
+
+        block: currentTrial.block,
+        blockNumber: currentTrial.blockNumber,
+        trialNumber: currentTrial.trialNumber,
+
+        leftNumber: currentTrial.leftNumber,
+        rightNumber: currentTrial.rightNumber,
+
+        leftfont: currentTrial.leftfont,
+        leftFontSize: currentTrial.leftFontSize,
+        rightFontSize: currentTrial.rightFontSize,
+
+        conditionName: currentTrial.conditionName,
+        conditionNumber: currentTrial.conditionNumber,
+
+        correctResponse: currentTrial.correctResponse,
+        correctSide: currentTrial.correctSide,
+        responseSide: responseSide || "",
+
+        RT: reactionTime === null ? "" : reactionTime,
+        status: status,
+        accuracy: correct ? 1 : 0
+    };
+
+    allResults.push(result);
+    blockResults.push(result);
+
+    currentTrialIndex++;
+
+    if (currentBlock === "training") {
+        showTrialFeedback(status);
+    } else {
+        // No trial-by-trial feedback during the real block.
+        showScreen("stimulusScreen");
+        document.getElementById("leftNumber").textContent = "";
+        document.getElementById("rightNumber").textContent = "";
+
+        nextTrialTimer = setTimeout(() => {
+            startNextTrial();
+        }, INTERTRIAL_INTERVAL);
+    }
+}
+
+
+// =====================================================
+// TRAINING FEEDBACK
+// =====================================================
+
+function showTrialFeedback(status) {
+
+    if (status === "CORRECT") {
+        document.getElementById("feedbackSymbol").textContent = "";
+        document.getElementById("feedbackMessage").textContent =
+            "Well done";
+
+        showScreen("feedbackScreen");
+
+        nextTrialTimer = setTimeout(() => {
+            startNextTrial();
+        }, CORRECT_FEEDBACK_DURATION + INTERTRIAL_INTERVAL);
+
+    } else if (status === "WRONG") {
+
+        document.getElementById("feedbackSymbol").textContent = "✕";
+        document.getElementById("feedbackMessage").textContent =
+            "Wrong. Click or tap the physically larger number.";
+
+        showScreen("feedbackScreen");
+
+        nextTrialTimer = setTimeout(() => {
+            startNextTrial();
+        }, WRONG_FEEDBACK_DURATION + INTERTRIAL_INTERVAL);
+
+    } else {
+
+        document.getElementById("feedbackSymbol").textContent = "";
+        document.getElementById("feedbackMessage").textContent =
+            "Too slow";
+
+        showScreen("feedbackScreen");
+
+        nextTrialTimer = setTimeout(() => {
+            startNextTrial();
+        }, TIMEOUT_FEEDBACK_DURATION + INTERTRIAL_INTERVAL);
+    }
+}
+
+
+// =====================================================
+// BLOCK COMPLETION AND CONDITION MEANS
+// =====================================================
+
+function meanCorrectRT(results, condition) {
+
+    const validTrials = results.filter(trial =>
+        trial.conditionName === condition &&
+        trial.status === "CORRECT" &&
+        trial.RT !== ""
+    );
+
+    if (validTrials.length === 0) return null;
+
+    const total = validTrials.reduce(
+        (sum, trial) => sum + Number(trial.RT), 0
+    );
+
+    return Math.round(total / validTrials.length);
+}
+
+
+function formatRT(value) {
+    return value === null ? "No correct responses" : value + " ms";
+}
+
+
+function finishBlock() {
+
+    experimentRunning = false;
+    clearTimers();
+
+    if (currentBlock === "training") {
+
+        const congruentRT = meanCorrectRT(blockResults, "congruent");
+        const incongruentRT = meanCorrectRT(blockResults, "incongruent");
+
+        document.getElementById("trainingSummary").innerHTML = `
+            <p><strong>Mean reaction time for correct responses</strong></p>
+            <p>Congruent: ${formatRT(congruentRT)}</p>
+            <p>Incongruent: ${formatRT(incongruentRT)}</p>
+            <p>These values are based on correct practice trials only.</p>
+        `;
+
+        showScreen("trainingSummaryScreen");
+
+    } else {
+
+        showFinalResults();
+    }
+}
+
+
+// =====================================================
+// FINAL RESULTS
+// =====================================================
+
+function showFinalResults() {
+
+    const congruentRT = meanCorrectRT(allResults.filter(
+        trial => trial.block === "real"
+    ), "congruent");
+
+    const incongruentRT = meanCorrectRT(allResults.filter(
+        trial => trial.block === "real"
+    ), "incongruent");
+
+    const realResults = allResults.filter(
+        trial => trial.block === "real"
+    );
+
+    const correctCount = realResults.filter(
+        trial => trial.status === "CORRECT"
+    ).length;
+
+    const accuracy = realResults.length > 0
+        ? (correctCount / realResults.length * 100).toFixed(1)
+        : "0.0";
+
+    document.getElementById("finalSummary").innerHTML = `
+        <p><strong>Participant number:</strong> ${participant}</p>
+        <p><strong>Real block trials:</strong> ${realResults.length}</p>
+        <p><strong>Overall accuracy:</strong> ${accuracy}%</p>
+        <p><strong>Congruent mean RT:</strong> ${formatRT(congruentRT)}</p>
+        <p><strong>Incongruent mean RT:</strong> ${formatRT(incongruentRT)}</p>
+        <p>Click the button below to download your results.</p>
+    `;
+
+    showScreen("finalScreen");
+}
+
+
+// =====================================================
+// EXCEL EXPORT
+// =====================================================
+
+function exportExcel() {
+
+    const exportMessage = document.getElementById("exportMessage");
+
+    const trialData = allResults.map(trial => ({
+        "Participant Number": trial.participant,
+        "Block": trial.block,
+        "Block Number": trial.blockNumber,
+        "Trial Number": trial.trialNumber,
+
+        "Left Number": trial.leftNumber,
+        "Right Number": trial.rightNumber,
+
+        "Left Font Code": trial.leftfont,
+        "Left Font Size (px)": trial.leftFontSize,
+        "Right Font Size (px)": trial.rightFontSize,
+
+        "Condition": trial.conditionName,
+        "Condition Number": trial.conditionNumber,
+
+        "Correct Side": trial.correctSide,
+        "Response Side": trial.responseSide,
+
+        "Reaction Time (ms)": trial.RT,
+        "Status": trial.status,
+        "Accuracy (1=Correct, 0=Incorrect)": trial.accuracy
+    }));
+
+    const realResults = allResults.filter(
+        trial => trial.block === "real"
+    );
+
+    const summaryData = [
+        {
+            "Participant Number": participant,
+            "Block": "training",
+            "Total Trials": PRACTICE_TRIALS,
+            "Correct Responses": blockCorrectCount("training"),
+            "Incorrect Responses": blockIncorrectCount("training"),
+            "Timeouts": blockTimeoutCount("training"),
+            "Congruent Mean RT (ms)": meanCorrectRT(
+                allResults.filter(t => t.block === "training"),
+                "congruent"
+            ) ?? "",
+            "Incongruent Mean RT (ms)": meanCorrectRT(
+                allResults.filter(t => t.block === "training"),
+                "incongruent"
+            ) ?? ""
+        },
+        {
+            "Participant Number": participant,
+            "Block": "real",
+            "Total Trials": REAL_TRIALS,
+            "Correct Responses": blockCorrectCount("real"),
+            "Incorrect Responses": blockIncorrectCount("real"),
+            "Timeouts": blockTimeoutCount("real"),
+            "Congruent Mean RT (ms)": meanCorrectRT(
+                realResults,
+                "congruent"
+            ) ?? "",
+            "Incongruent Mean RT (ms)": meanCorrectRT(
+                realResults,
+                "incongruent"
+            ) ?? ""
+        }
+    ];
+
+    if (typeof XLSX !== "undefined") {
+
+        const workbook = XLSX.utils.book_new();
+
+        const summarySheet = XLSX.utils.json_to_sheet(summaryData);
+        const trialSheet = XLSX.utils.json_to_sheet(trialData);
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            summarySheet,
+            "Summary"
+        );
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            trialSheet,
+            "Trial Data"
+        );
+
+        XLSX.writeFile(
+            workbook,
+            `SCE_Participant_${participant}.xlsx`
+        );
+
+        exportMessage.textContent = "Excel file downloaded.";
+
+    } else {
+
+        // CSV fallback if the Excel library cannot load.
+        const headers = Object.keys(trialData[0] || {});
+        const csvRows = [
+            headers.join(","),
+            ...trialData.map(row =>
+                headers.map(header =>
+                    `"${String(row[header] ?? "").replace(/"/g, '""')}"`
+                ).join(",")
+            )
+        ];
+
+        const csv = csvRows.join("\n");
+
+        const blob = new Blob(
+            [csv],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = `SCE_Participant_${participant}.csv`;
+        link.click();
+
+        URL.revokeObjectURL(url);
+
+        exportMessage.textContent =
+            "Excel library unavailable. CSV file downloaded instead.";
+    }
+}
+
+
+function blockCorrectCount(block) {
+    return allResults.filter(
+        t => t.block === block && t.status === "CORRECT"
+    ).length;
+}
+
+
+function blockIncorrectCount(block) {
+    return allResults.filter(
+        t => t.block === block && t.status === "WRONG"
+    ).length;
+}
+
+
+function blockTimeoutCount(block) {
+    return allResults.filter(
+        t => t.block === block && t.status === "TIMEOUT"
+    ).length;
+}
+
+</script>
+
+</body>
+</html>
